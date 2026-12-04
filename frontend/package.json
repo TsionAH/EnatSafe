@@ -2,13 +2,14 @@
   "name": "enatsafe-frontend",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test lib/disclosure.test.ts"
+    "test": "node --experimental-strip-types --test lib/disclosure.test.ts lib/phrases.test.ts lib/emergency.test.ts"
   },
   "dependencies": {
     "lucide-react": "^1.87.0",

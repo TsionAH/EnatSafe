@@ -1,1 +1,17 @@
 @import "tailwindcss";
+
+@theme {
+  --color-navy: #12263a;
+  --color-indigo: #312e81;
+  --color-lavender: #ece7f8;
+  --color-purple: #5b4db8;
+  --color-teal: #0f766e;
+  --color-paper: #f7f6fb;
+  --color-ink: #1c2430;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
