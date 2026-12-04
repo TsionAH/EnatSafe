@@ -6,13 +6,16 @@ EnatSafe is a survivor-centred, inclusive safety-access prototype for women and 
 
 > **Prototype status:** This repository is a hackathon prototype. Unless explicitly integrated and independently verified, emergency calls, police dispatch, SMS delivery, wearable connectivity, and support-provider referrals are simulations—not real services.
 
+The hackathon build runs in a smartphone browser. Basic-phone and wearable paths are explained simulations, not working channels.
+
 ## Start here
 
 1. Read [`AGENTS.md`](AGENTS.md).
 2. Read [`docs/00_PROJECT_OVERVIEW.md`](docs/00_PROJECT_OVERVIEW.md).
 3. Read [`docs/08_SECURITY_AND_PRIVACY.md`](docs/08_SECURITY_AND_PRIVACY.md).
-4. Follow [`prompts/00_MASTER_AGENT_PROMPT.md`](prompts/00_MASTER_AGENT_PROMPT.md).
-5. Execute implementation prompts in numerical order.
+4. Read [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) and do not guess answers to its open questions.
+5. Follow [`prompts/00_MASTER_AGENT_PROMPT.md`](prompts/00_MASTER_AGENT_PROMPT.md).
+6. Execute implementation prompts in numerical order, using the prompt-to-roadmap map in [`docs/11_IMPLEMENTATION_ROADMAP.md`](docs/11_IMPLEMENTATION_ROADMAP.md).
 
 ## Project documentation
 
@@ -27,21 +30,26 @@ See [`docs/`](docs/) for requirements, architecture, UX, Derash, emergency workf
 - Keep simulated integrations visibly labelled.
 - Do not make real emergency calls or contact real people during demos.
 - Do not collect real survivor information.
+- Typed commands must work without speech recognition. Speech capture is waiting on the decision recorded in [`docs/03_TECHNOLOGY_STACK.md`](docs/03_TECHNOLOGY_STACK.md).
 
 ## Proposed stack
 
-- Frontend: Next.js, TypeScript, responsive web/PWA experience.
-- Backend: FastAPI.
-- Database: PostgreSQL when needed; local mock data is acceptable for the first vertical slice.
-- Maps: OpenStreetMap-based display or a clearly labelled map placeholder.
-- Voice: browser speech capabilities where supported, with typed-command fallback.
+Details and pending choices are in [`docs/03_TECHNOLOGY_STACK.md`](docs/03_TECHNOLOGY_STACK.md).
+
+- Frontend: Next.js App Router, TypeScript (strict), Tailwind CSS, accessible semantic UI, Lucide icons, responsive web experience. An installable PWA is optional and must not background-sync alerts.
+- Backend: FastAPI and Pydantic.
+- Database: PostgreSQL only when persistence is needed. Local mock data is the first vertical slice.
+- Maps: a local location panel. Do not send real coordinates to a tile server in this prototype.
+- Voice: typed commands now. Browser speech only after the owner resolves the audio-upload question.
 - Tests: frontend and backend unit/integration tests.
 
-The stack may be adjusted only after documenting the reason in `docs/02_SYSTEM_ARCHITECTURE.md`.
+The stack may be adjusted only after documenting the reason in `docs/02_SYSTEM_ARCHITECTURE.md` and `docs/03_TECHNOLOGY_STACK.md`.
 
 ## Quick start
 
 The project setup prompt will create the actual application structure and installation instructions. Do not assume folders or commands exist until verified.
+
+Application code is not part of the documentation baseline. Do not infer that a frontend or backend already runs.
 
 ## Contribution workflow
 
