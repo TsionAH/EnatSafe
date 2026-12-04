@@ -47,9 +47,37 @@ The stack may be adjusted only after documenting the reason in `docs/02_SYSTEM_A
 
 ## Quick start
 
-The project setup prompt will create the actual application structure and installation instructions. Do not assume folders or commands exist until verified.
+The foundation slice is a Next.js frontend and a FastAPI backend with a health route only. Product screens, Derash commands, and emergency workflows are not implemented yet.
 
-Application code is not part of the documentation baseline. Do not infer that a frontend or backend already runs.
+Backend, from `backend/`:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\python -m pytest
+.\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Frontend, from `frontend/`:
+
+```powershell
+npm install
+npm run dev
+```
+
+The frontend runs at `http://127.0.0.1:3000`. The backend health check is `http://127.0.0.1:8000/health`.
+
+Copy `.env.example` to an untracked local env file if you need the placeholders. `DATABASE_URL` is unused. Do not add speech, map, SMS, or emergency-provider credentials.
+
+Other checks:
+
+```powershell
+cd frontend
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
 ## Contribution workflow
 

@@ -51,7 +51,24 @@ An installable PWA is optional. Do not add background sync, push notifications, 
 
 ### Versions
 
-Node.js, the JavaScript package manager, Next.js, Python, FastAPI, and the test/lint tools are not pinned yet. During project setup, record the versions that were actually installed. Do not upgrade the stack for appearance.
+Versions recorded during project setup on this machine. Do not upgrade the stack for appearance.
+
+- Node.js 22.17.0
+- npm 11.7.0
+- Next.js 16.5.0
+- React 19.3.1
+- TypeScript 5.9.3
+- Tailwind CSS 4.3.3
+- ESLint 10.16.0
+- Lucide React 1.87.0
+- Python 3.13.4
+- FastAPI 0.165.1
+- Uvicorn 0.55.0
+- Pydantic 2.14.4
+- pytest 9.2.0
+- Git 2.49.0.windows.1
+
+PostgreSQL is not installed for this slice. `DATABASE_URL` remains an unused placeholder.
 
 ## Decision rule
 
