@@ -47,29 +47,71 @@ The stack may be adjusted only after documenting the reason in `docs/02_SYSTEM_A
 
 ## Quick start
 
-The foundation slice is a Next.js frontend and a FastAPI backend with a health route only. Product screens, Derash commands, and emergency workflows are not implemented yet.
+The current demo includes a Next.js frontend and a FastAPI backend with health, demo profile/contacts/wearable, empty support directory, and emergency-event APIs. Emergency events and integrations are **simulated**. The prototype does not contact emergency services, send SMS/email, place calls, or notify real people.
 
-Backend, from `backend/`:
+### Environment
+
+- **Backend:** Python 3.13+ recommended (project uses a local `.venv` under `backend/`).
+- **Frontend:** Node.js with npm (Next.js 16 app in `frontend/`).
+- **API base URL:** set `NEXT_PUBLIC_API_BASE_URL` to the backend origin. The default used by the client when unset is `http://127.0.0.1:8000` (see `.env.example`).
+
+Copy `.env.example` to an untracked local env file if you need placeholders:
+
+```text
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+```
+
+`DATABASE_URL` is unused. Do not add speech, map, SMS, or emergency-provider credentials.
+
+### Backend (`backend/`)
 
 ```powershell
+cd backend
 python -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python -m pytest
 .\.venv\Scripts\python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Frontend, from `frontend/`:
+Health check: `http://127.0.0.1:8000/health`
+
+### Frontend (`frontend/`)
+
+In a second terminal:
 
 ```powershell
+cd frontend
 npm install
 npm run dev
 ```
 
-The frontend runs at `http://127.0.0.1:3000`. The backend health check is `http://127.0.0.1:8000/health`.
+App: `http://127.0.0.1:3000`
 
-Copy `.env.example` to an untracked local env file if you need the placeholders. `DATABASE_URL` is unused. Do not add speech, map, SMS, or emergency-provider credentials.
+### Implemented demo routes
 
-Other checks:
+| Route | Purpose |
+| --- | --- |
+| `/` | Welcome / disclosure |
+| `/home` | Home dashboard (demo profile) |
+| `/assistant` | Derash typed phrases |
+| `/emergency` | Simulated emergency workflow (Begin → confirm → optional steps) |
+| `/location` | Optional on-device location preview |
+| `/support` | Support directory (honest empty / verified-only) |
+| `/contacts` | Fictional trusted-contact labels |
+| `/call-options` | Non-dialable call-options categories |
+
+Major capabilities in this build: exact-phrase Derash matching, emergency event create/status updates against the demo API, refresh recovery of a pending/active event, simulated contact-notice preview, local location preview, and honest API failure messaging.
+
+### Checks
+
+Backend:
+
+```powershell
+cd backend
+.\.venv\Scripts\python -m compileall app
+.\.venv\Scripts\python -m pytest -q
+```
+
+Frontend:
 
 ```powershell
 cd frontend

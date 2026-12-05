@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AsyncStatus } from "@/components/async-status";
+import { loadProfileScreen } from "@/lib/api/read-screens";
+import type { DemoProfileResponse } from "@/lib/api/types";
 
 const ENTRIES = [
   {
@@ -21,8 +24,14 @@ const ENTRIES = [
   },
 ];
 
+type ProfileLoadState =
+  | { status: "loading" }
+  | { status: "ok"; data: DemoProfileResponse }
+  | { status: "error"; message: string };
+
 export function HomeScreen() {
   const [online, setOnline] = useState<boolean | null>(null);
+  const [profileState, setProfileState] = useState<ProfileLoadState>({ status: "loading" });
 
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -35,15 +44,72 @@ export function HomeScreen() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    void loadProfileScreen().then((result) => {
+      if (cancelled) {
+        return;
+      }
+      if (result.status === "ok") {
+        setProfileState({ status: "ok", data: result.data });
+        return;
+      }
+      setProfileState({ status: "error", message: result.message });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const greeting =
+    profileState.status === "ok" ? `Hello, ${profileState.data.profile.display_name}` : "Hello";
+
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold text-navy">Hello</h1>
+        <h1 className="text-3xl font-semibold text-navy">{greeting}</h1>
         <p className="mt-2 max-w-2xl leading-7 text-ink">
           This is the EnatSafe home screen. Choose a demonstration. Nothing on
           this page places a call or sends a message.
         </p>
       </div>
+      {profileState.status === "loading" ? (
+        <AsyncStatus message="Loading demonstration profile…" />
+      ) : null}
+      {profileState.status === "error" ? (
+        <AsyncStatus tone="error" message={profileState.message} />
+      ) : null}
+      {profileState.status === "ok" ? (
+        <section
+          aria-label="Demonstration profile"
+          className="rounded-3xl border border-lavender bg-white p-5"
+        >
+          <h2 className="text-lg font-semibold text-navy">Demonstration profile</h2>
+          <dl className="mt-3 grid gap-3 text-sm text-ink sm:grid-cols-2">
+            <div>
+              <dt className="font-semibold text-navy">Display name</dt>
+              <dd>{profileState.data.profile.display_name}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-navy">Preferred language</dt>
+              <dd>{profileState.data.profile.preferred_language}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-navy">Profile id</dt>
+              <dd>{profileState.data.profile.id}</dd>
+            </div>
+            <div>
+              <dt className="font-semibold text-navy">Created at</dt>
+              <dd>{profileState.data.profile.created_at}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-sm text-purple">
+            {profileState.data.is_simulated
+              ? "Simulated demonstration profile. This is not a real survivor record."
+              : "Demonstration profile."}
+          </p>
+        </section>
+      ) : null}
       <ul className="grid gap-3 text-sm text-navy md:grid-cols-3">
         <li className="rounded-2xl bg-white px-4 py-3">Voice input is off</li>
         <li className="rounded-2xl bg-white px-4 py-3">

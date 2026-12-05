@@ -1,6 +1,35 @@
-import { DEMO_CONTACTS } from "@/lib/demo-data";
+"use client";
+
+import { useEffect, useState } from "react";
+import { AsyncStatus } from "@/components/async-status";
+import { loadContactsScreen } from "@/lib/api/read-screens";
+import type { DemoContactsResponse } from "@/lib/api/types";
+
+type ContactsLoadState =
+  | { status: "loading" }
+  | { status: "ok"; data: DemoContactsResponse }
+  | { status: "error"; message: string };
 
 export function ContactsScreen() {
+  const [state, setState] = useState<ContactsLoadState>({ status: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadContactsScreen().then((result) => {
+      if (cancelled) {
+        return;
+      }
+      if (result.status === "ok") {
+        setState({ status: "ok", data: result.data });
+        return;
+      }
+      setState({ status: "error", message: result.message });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="space-y-5">
       <div>
@@ -11,15 +40,33 @@ export function ContactsScreen() {
           collected or sent.
         </p>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2">
-        {DEMO_CONTACTS.map((contact) => (
-          <li key={contact.id} className="rounded-3xl border border-lavender bg-white p-5">
-            <h2 className="text-lg font-semibold text-navy">{contact.displayName}</h2>
-            <p className="mt-1 text-sm text-ink">Relationship: {contact.relationship}</p>
-            <p className="mt-3 text-sm text-purple">Fictional demonstration label</p>
-          </li>
-        ))}
-      </ul>
+      {state.status === "loading" ? (
+        <AsyncStatus message="Loading demonstration contacts…" />
+      ) : null}
+      {state.status === "error" ? <AsyncStatus tone="error" message={state.message} /> : null}
+      {state.status === "ok" && state.data.contacts.length === 0 ? (
+        <AsyncStatus message="No fictional trusted contacts are listed for this demonstration." />
+      ) : null}
+      {state.status === "ok" && state.data.contacts.length > 0 ? (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {state.data.contacts.map((contact) => (
+            <li key={contact.id} className="rounded-3xl border border-lavender bg-white p-5">
+              <h2 className="text-lg font-semibold text-navy">{contact.display_name}</h2>
+              <p className="mt-1 text-sm text-ink">Relationship: {contact.relationship_label}</p>
+              <p className="mt-3 text-sm text-purple">
+                {contact.is_demo_record
+                  ? "Fictional demonstration label"
+                  : "Demonstration contact label"}
+              </p>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {state.status === "ok" && state.data.is_simulated ? (
+        <p className="text-sm leading-6 text-purple">
+          Simulated trusted-contact labels only. Nothing is sent.
+        </p>
+      ) : null}
     </div>
   );
 }

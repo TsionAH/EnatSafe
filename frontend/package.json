@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test lib/disclosure.test.ts lib/phrases.test.ts lib/emergency.test.ts"
+    "test": "node --experimental-strip-types --test lib/disclosure.test.ts lib/phrases.test.ts lib/emergency.test.ts lib/assistant-resolve.test.ts lib/simulated-contact-notice.test.ts lib/api/client.test.ts lib/api/read-screens.test.ts lib/api/emergency-workflow.test.ts lib/api/emergency-recovery.test.ts"
   },
   "dependencies": {
     "lucide-react": "^1.87.0",
@@ -28,3 +28,4 @@
     "typescript": "^5"
   }
 }
+

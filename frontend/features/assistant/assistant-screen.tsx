@@ -4,6 +4,10 @@ import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui";
 import { useDemo } from "@/features/demo/demo-provider";
+import {
+  markUserSafeReply,
+  shouldOpenResolvePrompt,
+} from "@/lib/assistant-resolve";
 import { isDemoEventActive } from "@/lib/emergency";
 import { APPROVED_PHRASES, matchPhrase, type Intent } from "@/lib/phrases";
 
@@ -19,7 +23,7 @@ const SUGGESTIONS = [
 
 export function AssistantScreen() {
   const router = useRouter();
-  const { emergency, dispatch } = useDemo();
+  const { emergency, sync, dispatch } = useDemo();
   const inputId = useId();
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([
@@ -35,7 +39,7 @@ export function AssistantScreen() {
       case "OPEN_ASSISTANT":
         return "Derash is open. Voice input is off. This did not start an emergency event.";
       case "REQUEST_HELP":
-        return "Opening confirmation. A demo alert is not created until you confirm.";
+        return "Opening the emergency demonstration. Start and confirm there. No event is created by this phrase alone.";
       case "SHOW_SUPPORT_DIRECTORY":
         return "Opening the support directory. No organization is contacted.";
       case "SHOW_TRUSTED_CONTACTS":
@@ -45,9 +49,10 @@ export function AssistantScreen() {
       case "SHARE_LOCATION_PREVIEW":
         return "Opening the location preview. Location stays on this device unless you skip it.";
       case "MARK_USER_SAFE":
-        return isDemoEventActive(emergency)
-          ? "A demo alert is on this device. Confirm on the emergency screen before it is marked resolved. Nothing is sent."
-          : "There is no demo alert to resolve. No event was created.";
+        return markUserSafeReply({
+          emergencyActive: isDemoEventActive(emergency),
+          syncStatus: sync.status,
+        });
       case "UNKNOWN":
         return "That phrase is not on the approved list. Repeat one of the phrases below, or use the on-screen controls. No emergency event was started.";
       default:
@@ -60,6 +65,8 @@ export function AssistantScreen() {
       case "REQUEST_HELP":
         return "/emergency";
       case "MARK_USER_SAFE":
+        // Always open emergency when a demo alert is active so the user can
+        // retry sync or confirm resolve. Sync failures do not open the prompt.
         return isDemoEventActive(emergency) ? "/emergency" : null;
       case "SHOW_SUPPORT_DIRECTORY":
         return "/support";
@@ -89,10 +96,16 @@ export function AssistantScreen() {
     if (text.length === 0) {
       return;
     }
-    if (match.intent === "REQUEST_HELP") {
-      dispatch({ type: "requestHelp" });
-    }
-    if (match.intent === "MARK_USER_SAFE" && isDemoEventActive(emergency)) {
+    // Phrase recognition never creates or confirms an emergency event.
+    // REQUEST_HELP only navigates; the emergency screen requires explicit Begin/Confirm.
+    // MARK_USER_SAFE may open the resolve prompt only when sync is ready.
+    if (
+      shouldOpenResolvePrompt({
+        intent: match.intent,
+        emergencyActive: isDemoEventActive(emergency),
+        syncStatus: sync.status,
+      })
+    ) {
       dispatch({ type: "askResolve" });
     }
     const href = destination(match.intent);
