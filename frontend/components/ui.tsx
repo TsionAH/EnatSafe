@@ -3,10 +3,11 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 const buttonClass = {
   primary:
-    "bg-navy text-white hover:bg-indigo focus-visible:outline-teal",
-  teal: "bg-teal text-white hover:bg-teal/90 focus-visible:outline-navy",
+    "bg-forest text-white hover:bg-forest-deep focus-visible:outline-forest",
+  teal: "bg-forest text-white hover:bg-forest-deep focus-visible:outline-forest",
+  sos: "bg-sos text-white hover:bg-sos/90 focus-visible:outline-sos",
   quiet:
-    "border border-navy/20 bg-white text-navy hover:bg-lavender focus-visible:outline-purple",
+    "border border-forest/25 bg-white text-forest hover:bg-sand focus-visible:outline-forest",
 } as const;
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -32,7 +33,7 @@ export function TextLink({
   return (
     <Link
       href={href}
-      className="inline-flex min-h-11 items-center justify-center rounded-full bg-navy px-5 py-2 text-sm font-semibold text-white hover:bg-indigo focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+      className="inline-flex min-h-11 items-center justify-center rounded-full bg-forest px-5 py-2 text-sm font-semibold text-white hover:bg-forest-deep focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
     >
       {children}
     </Link>

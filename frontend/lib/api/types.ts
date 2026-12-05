@@ -39,11 +39,53 @@ export type TrustedContact = {
   display_name: string;
   relationship_label: string;
   is_demo_record: boolean;
+  is_active: boolean;
+  emergency_notifications_enabled: boolean;
 };
 
 export type DemoContactsResponse = {
   contacts: TrustedContact[];
   is_simulated: boolean;
+  max_active_contacts: number;
+};
+
+export type ContactCreateRequest = {
+  display_name: string;
+  relationship_label: string;
+  is_active?: boolean;
+  emergency_notifications_enabled?: boolean;
+};
+
+export type ContactUpdateRequest = {
+  display_name?: string;
+  relationship_label?: string;
+  is_active?: boolean;
+  emergency_notifications_enabled?: boolean;
+};
+
+export type ContactMutationResponse = {
+  contact: TrustedContact;
+  is_simulated: boolean;
+};
+
+export type SimulatedNotificationStatus =
+  | "SIMULATED_PENDING"
+  | "SIMULATED_ACCEPTED"
+  | "SIMULATED_FAILED";
+
+export type SimulatedNotification = {
+  id: string;
+  emergency_event_id: string;
+  report_id: string;
+  trusted_contact_id: string;
+  contact_display_name: string;
+  contact_relationship_label: string;
+  status: SimulatedNotificationStatus;
+  created_at: string;
+  updated_at: string;
+  failure_reason: string | null;
+  is_simulated: true;
+  provider: string;
 };
 
 export type WearableDemo = {

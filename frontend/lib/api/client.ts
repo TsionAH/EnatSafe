@@ -56,7 +56,7 @@ async function readJsonBody(response: Response): Promise<unknown> {
 }
 
 export type ApiRequestOptions = {
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   signal?: AbortSignal;
 };

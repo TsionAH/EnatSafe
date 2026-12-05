@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui";
+import { DerashLiveVoice } from "@/features/home/derash-live-voice";
 import { useDemo } from "@/features/demo/demo-provider";
 import {
   markUserSafeReply,
@@ -10,6 +11,8 @@ import {
 } from "@/lib/assistant-resolve";
 import { isDemoEventActive } from "@/lib/emergency";
 import { APPROVED_PHRASES, matchPhrase, type Intent } from "@/lib/phrases";
+import type { AiIntent } from "@/lib/api/ai";
+import { routeForIntent } from "@/lib/amharic-intents";
 
 type Message = { id: number; role: "you" | "derash"; text: string };
 
@@ -30,16 +33,16 @@ export function AssistantScreen() {
     {
       id: 0,
       role: "derash",
-      text: "Derash is ready for typed phrases. Voice input is off. No emergency event has started.",
+      text: "DERASH AI is ready. Use Live voice above after consent, or type an approved phrase. No emergency event has started.",
     },
   ]);
 
   function reply(intent: Intent): string {
     switch (intent) {
       case "OPEN_ASSISTANT":
-        return "Derash is open. Voice input is off. This did not start an emergency event.";
+        return "Derash is open. Use Live voice or typed phrases. This did not start an emergency event.";
       case "REQUEST_HELP":
-        return "Opening the emergency demonstration. Start and confirm there. No event is created by this phrase alone.";
+        return "Opening the emergency screen. Start and confirm there. No event is created by this phrase alone.";
       case "SHOW_SUPPORT_DIRECTORY":
         return "Opening the support directory. No organization is contacted.";
       case "SHOW_TRUSTED_CONTACTS":
@@ -65,8 +68,6 @@ export function AssistantScreen() {
       case "REQUEST_HELP":
         return "/emergency";
       case "MARK_USER_SAFE":
-        // Always open emergency when a demo alert is active so the user can
-        // retry sync or confirm resolve. Sync failures do not open the prompt.
         return isDemoEventActive(emergency) ? "/emergency" : null;
       case "SHOW_SUPPORT_DIRECTORY":
         return "/support";
@@ -81,12 +82,30 @@ export function AssistantScreen() {
     }
   }
 
+  function applyLiveHint(intent: AiIntent) {
+    if (
+      intent === "MARK_USER_SAFE" &&
+      shouldOpenResolvePrompt({
+        intent: "MARK_USER_SAFE",
+        emergencyActive: isDemoEventActive(emergency),
+        syncStatus: sync.status,
+      })
+    ) {
+      dispatch({ type: "askResolve" });
+    }
+    const href = routeForIntent(intent);
+    if (href) {
+      router.push(href);
+    }
+  }
+
   function submit(raw: string) {
     const text = raw.trim();
     const match = matchPhrase(text);
-    const response = text.length === 0
-      ? "Type an approved phrase. Voice input is off."
-      : reply(match.intent);
+    const response =
+      text.length === 0
+        ? "Type an approved phrase, or use Live voice above after consent."
+        : reply(match.intent);
     setMessages((current) => [
       ...current,
       { id: current.length + 1, role: "you", text: text.length === 0 ? "(empty)" : text },
@@ -96,9 +115,6 @@ export function AssistantScreen() {
     if (text.length === 0) {
       return;
     }
-    // Phrase recognition never creates or confirms an emergency event.
-    // REQUEST_HELP only navigates; the emergency screen requires explicit Begin/Confirm.
-    // MARK_USER_SAFE may open the resolve prompt only when sync is ready.
     if (
       shouldOpenResolvePrompt({
         intent: match.intent,
@@ -115,72 +131,113 @@ export function AssistantScreen() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
-      <section aria-labelledby="derash-heading" className="rounded-3xl border border-lavender bg-white p-5">
-        <h1 id="derash-heading" className="text-2xl font-semibold text-navy">
-          Derash AI
-        </h1>
-        <p
-          role="status"
-          aria-live="polite"
-          className="mt-2 rounded-2xl bg-lavender px-4 py-3 text-sm leading-6 text-navy"
-        >
-          Voice input is currently off. You can use text input.
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-3xl font-semibold text-forest">DERASH AI</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink">
+          Live microphone uses Gemini after explicit consent. Typed phrases remain available
+          if voice fails. Voice never auto-submits SOS.
         </p>
-        <div aria-live="polite" className="mt-4 space-y-3">
-          {messages.map((message) => (
-            <p
-              key={message.id}
-              className={`rounded-2xl px-4 py-3 text-sm leading-6 ${
-                message.role === "you" ? "bg-lavender text-navy" : "bg-paper text-ink"
-              }`}
-            >
-              <span className="font-semibold">{message.role === "you" ? "You" : "Derash"}: </span>
-              {message.text}
-            </p>
-          ))}
-        </div>
-        <form
-          className="mt-4 flex flex-col gap-3 sm:flex-row"
-          onSubmit={(event) => {
-            event.preventDefault();
-            submit(draft);
-          }}
+      </div>
+
+      <DerashLiveVoice
+        onHint={(intent) => applyLiveHint(intent)}
+        onModelText={(text) =>
+          setMessages((current) => [
+            ...current,
+            { id: current.length + 1, role: "derash", text },
+          ])
+        }
+        onUserTranscript={(text) =>
+          setMessages((current) => {
+            const last = current[current.length - 1];
+            if (last?.role === "you") {
+              return [...current.slice(0, -1), { ...last, text }];
+            }
+            return [...current, { id: current.length + 1, role: "you", text }];
+          })
+        }
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
+        <section
+          aria-labelledby="derash-typed-heading"
+          className="rounded-3xl border border-sand bg-white p-5"
         >
-          <label htmlFor={inputId} className="sr-only">
-            Typed command
-          </label>
-          <input
-            id={inputId}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Type an approved phrase"
-            className="min-h-11 flex-1 rounded-full border border-navy/20 px-4 text-sm text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal"
-          />
-          <Button type="submit">Send</Button>
-        </form>
-      </section>
-      <section aria-labelledby="phrases-heading" className="rounded-3xl bg-lavender p-5">
-        <h2 id="phrases-heading" className="text-lg font-semibold text-navy">
-          Approved phrases
-        </h2>
-        <ul className="mt-3 space-y-2">
-          {SUGGESTIONS.map((phrase) => (
-            <li key={phrase}>
-              <button
-                type="button"
-                onClick={() => submit(phrase)}
-                className="min-h-11 w-full rounded-2xl bg-white px-4 text-left text-sm font-medium text-navy hover:bg-white/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+          <h2 id="derash-typed-heading" className="text-xl font-semibold text-forest">
+            Typed fallback
+          </h2>
+          <p
+            role="status"
+            aria-live="polite"
+            className="mt-2 rounded-2xl bg-cream px-4 py-3 text-sm leading-6 text-forest"
+          >
+            Use approved phrases below when Live voice is unavailable or you prefer typing.
+          </p>
+          <div aria-live="polite" className="mt-4 space-y-3">
+            {messages.map((message) => (
+              <p
+                key={message.id}
+                className={`rounded-2xl px-4 py-3 text-sm leading-6 ${
+                  message.role === "you" ? "bg-cream text-forest" : "bg-sand/50 text-ink"
+                }`}
               >
-                {phrase}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-4 text-xs leading-5 text-navy/80">
-          Also recognized: {APPROVED_PHRASES.filter((phrase) => !SUGGESTIONS.map((item) => item.toLowerCase()).includes(phrase)).join(", ")}.
-        </p>
-      </section>
+                <span className="font-semibold">
+                  {message.role === "you" ? "You" : "Derash"}:{" "}
+                </span>
+                {message.text}
+              </p>
+            ))}
+          </div>
+          <form
+            className="mt-4 flex flex-col gap-3 sm:flex-row"
+            onSubmit={(event) => {
+              event.preventDefault();
+              submit(draft);
+            }}
+          >
+            <label htmlFor={inputId} className="sr-only">
+              Typed command
+            </label>
+            <input
+              id={inputId}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Type an approved phrase"
+              className="min-h-11 flex-1 rounded-full border border-forest/20 px-4 text-sm text-forest focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest"
+            />
+            <Button type="submit">Send</Button>
+          </form>
+        </section>
+        <section
+          aria-labelledby="phrases-heading"
+          className="rounded-3xl bg-sand/60 p-5"
+        >
+          <h2 id="phrases-heading" className="text-lg font-semibold text-forest">
+            Approved phrases
+          </h2>
+          <ul className="mt-3 space-y-2">
+            {SUGGESTIONS.map((phrase) => (
+              <li key={phrase}>
+                <button
+                  type="button"
+                  onClick={() => submit(phrase)}
+                  className="min-h-11 w-full rounded-2xl bg-white px-4 text-left text-sm font-medium text-forest hover:bg-cream focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+                >
+                  {phrase}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-xs leading-5 text-ink/80">
+            Also recognized:{" "}
+            {APPROVED_PHRASES.filter(
+              (phrase) => !SUGGESTIONS.map((item) => item.toLowerCase()).includes(phrase),
+            ).join(", ")}
+            .
+          </p>
+        </section>
+      </div>
     </div>
   );
 }

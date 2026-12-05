@@ -2,3 +2,6 @@ fastapi==0.165.1
 uvicorn==0.55.0
 httpx==0.29.0
 pytest==9.2.0
+python-multipart==0.0.20
+google-genai==1.62.0
+websockets==15.0.1

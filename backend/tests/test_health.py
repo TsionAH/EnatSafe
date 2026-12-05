@@ -23,10 +23,20 @@ def test_openapi_exposes_expected_phase1_routes() -> None:
         "/health",
         "/api/demo/profile",
         "/api/demo/contacts",
+        "/api/demo/contacts/{contact_id}",
         "/api/demo/wearable",
         "/api/demo/emergency-events",
         "/api/demo/emergency-events/{event_id}/status",
+        "/api/demo/emergency-reports",
+        "/api/demo/emergency-reports/{report_id}",
+        "/api/demo/location-share/site",
+        "/api/demo/location-share/requests",
+        "/api/demo/location-share/requests/{request_id}",
         "/api/support",
+        "/api/ai/health",
+        "/api/ai/transcribe",
+        "/api/ai/chat",
+        "/api/ai/speak",
     }
 
 

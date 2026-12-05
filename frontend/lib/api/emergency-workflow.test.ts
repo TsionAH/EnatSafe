@@ -452,7 +452,8 @@ test("assistant REQUEST_HELP navigates without creating an emergency event", () 
   assert.equal(source.includes("beginEmergency"), false);
   assert.match(source, /REQUEST_HELP/);
   assert.match(source, /\/emergency/);
-  assert.match(source, /never creates or confirms an emergency event/);
+  assert.match(source, /DerashLiveVoice/);
+  assert.equal(source.includes("Voice input is currently off"), false);
 
   const match = matchPhrase("I need help");
   assert.equal(match.intent, "REQUEST_HELP");

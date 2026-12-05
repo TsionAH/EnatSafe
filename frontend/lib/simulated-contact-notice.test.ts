@@ -14,6 +14,8 @@ const sampleContacts: TrustedContact[] = [
     display_name: "Demo contact A",
     relationship_label: "Sister",
     is_demo_record: true,
+    is_active: true,
+    emergency_notifications_enabled: true,
   },
   {
     id: "demo-contact-2",
@@ -21,6 +23,8 @@ const sampleContacts: TrustedContact[] = [
     display_name: "Demo contact B",
     relationship_label: "Friend",
     is_demo_record: true,
+    is_active: true,
+    emergency_notifications_enabled: true,
   },
 ];
 
@@ -28,7 +32,7 @@ test("contact notice uses backend contact data labels", () => {
   assert.equal(formatTrustedContactLabel(sampleContacts[0]!), "Demo contact A (Sister)");
   const audience = simulatedContactNoticeAudience({
     status: "ok",
-    data: { contacts: sampleContacts, is_simulated: true },
+    data: { contacts: sampleContacts, is_simulated: true, max_active_contacts: 3 },
   });
   assert.match(audience, /Demo contact A \(Sister\)/);
   assert.match(audience, /Demo contact B \(Friend\)/);
@@ -39,7 +43,7 @@ test("contact notice uses backend contact data labels", () => {
 test("empty contact responses do not invent names or imply a notification was sent", () => {
   const audience = simulatedContactNoticeAudience({
     status: "ok",
-    data: { contacts: [], is_simulated: true },
+    data: { contacts: [], is_simulated: true, max_active_contacts: 3 },
   });
   assert.match(audience, /No fictional trusted-contact labels/);
   assert.match(audience, /No notification was sent/);

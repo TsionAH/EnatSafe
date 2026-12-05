@@ -1,149 +1,186 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AsyncStatus } from "@/components/async-status";
-import { loadProfileScreen } from "@/lib/api/read-screens";
-import type { DemoProfileResponse } from "@/lib/api/types";
-
-const ENTRIES = [
-  {
-    href: "/assistant",
-    title: "Derash AI",
-    detail: "Type an approved phrase. Voice input is off.",
-  },
-  {
-    href: "/support",
-    title: "Support directory",
-    detail: "Categories only. No verified organization is listed.",
-  },
-  {
-    href: "/contacts",
-    title: "Trusted contacts",
-    detail: "Fictional labels for the demonstration. Nothing is sent.",
-  },
-];
-
-type ProfileLoadState =
-  | { status: "loading" }
-  | { status: "ok"; data: DemoProfileResponse }
-  | { status: "error"; message: string };
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui";
+import { DerashLiveVoice } from "@/features/home/derash-live-voice";
+import { useDemo } from "@/features/demo/demo-provider";
+import { routeForIntent } from "@/lib/amharic-intents";
+import { getAiHealth, postChat, type AiIntent } from "@/lib/api/ai";
+import { shouldOpenResolvePrompt } from "@/lib/assistant-resolve";
+import { isDemoEventActive } from "@/lib/emergency";
+import {
+  getDemoRegistrationSnapshot,
+  subscribeDemoRegistration,
+} from "@/lib/onboarding";
 
 export function HomeScreen() {
-  const [online, setOnline] = useState<boolean | null>(null);
-  const [profileState, setProfileState] = useState<ProfileLoadState>({ status: "loading" });
+  const router = useRouter();
+  const { emergency, sync, dispatch } = useDemo();
+  const session = useSyncExternalStore(
+    subscribeDemoRegistration,
+    getDemoRegistrationSnapshot,
+    () => null,
+  );
+  const displayName = session?.fullName ?? "Guest";
+  const [draft, setDraft] = useState("");
+  const [reply, setReply] = useState("ሰላም! እኔ ደራሽ ነኝ። በምን ልረዳህ እችላለሁ?");
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const [history, setHistory] = useState<string[]>([]);
+  const [geminiNote, setGeminiNote] = useState<string | null>(null);
 
   useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
+    if (!session) {
+      router.replace("/");
+      return;
+    }
+    void getAiHealth()
+      .then((health) => {
+        if (health.gemini_live?.available) {
+          setGeminiNote(`DERASH AI Live ready (${health.gemini_live.model_id}).`);
+        } else {
+          setGeminiNote(
+            health.gemini_live?.reason ??
+              "DERASH AI Live unavailable until GEMINI_API_KEY is set on the backend.",
+          );
+        }
+      })
+      .catch(() => {
+        setGeminiNote("Could not reach AI health status.");
+      });
+  }, [router, session]);
 
-  useEffect(() => {
-    let cancelled = false;
-    void loadProfileScreen().then((result) => {
-      if (cancelled) {
-        return;
-      }
-      if (result.status === "ok") {
-        setProfileState({ status: "ok", data: result.data });
-        return;
-      }
-      setProfileState({ status: "error", message: result.message });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  function applyIntent(intent: AiIntent) {
+    if (
+      intent === "MARK_USER_SAFE" &&
+      shouldOpenResolvePrompt({
+        intent: "MARK_USER_SAFE",
+        emergencyActive: isDemoEventActive(emergency),
+        syncStatus: sync.status,
+      })
+    ) {
+      dispatch({ type: "askResolve" });
+    }
+    const href = routeForIntent(intent);
+    if (href) {
+      router.push(href);
+    }
+  }
 
-  const greeting =
-    profileState.status === "ok" ? `Hello, ${profileState.data.profile.display_name}` : "Hello";
+  async function handleChatText(text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      setReply("Please enter Amharic or English text.");
+      return;
+    }
+    const response = await postChat(trimmed, history);
+    setHistory((current) => [...current.slice(-8), trimmed]);
+    setReply(response.reply_am);
+    setTranscript(trimmed);
+    applyIntent(response.intent);
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold text-navy">{greeting}</h1>
-        <p className="mt-2 max-w-2xl leading-7 text-ink">
-          This is the EnatSafe home screen. Choose a demonstration. Nothing on
-          this page places a call or sends a message.
+    <div className="mx-auto max-w-md space-y-6 pb-8">
+      <header className="space-y-2">
+        <p className="text-sm text-ink/70">Welcome, {displayName}</p>
+        <h1 className="font-display text-3xl font-semibold text-forest">
+          Your voice matters.
+        </h1>
+        <p className="text-sm leading-6 text-ink">
+          ENATSAFE · DERASH AI — speak, confirm the transcript, then confirm help
+          before any demo report is submitted.
         </p>
-      </div>
-      {profileState.status === "loading" ? (
-        <AsyncStatus message="Loading demonstration profile…" />
-      ) : null}
-      {profileState.status === "error" ? (
-        <AsyncStatus tone="error" message={profileState.message} />
-      ) : null}
-      {profileState.status === "ok" ? (
-        <section
-          aria-label="Demonstration profile"
-          className="rounded-3xl border border-lavender bg-white p-5"
+        {geminiNote ? <p className="text-xs leading-5 text-ink/70">{geminiNote}</p> : null}
+      </header>
+
+      <section className="space-y-3 rounded-3xl border border-sos/20 bg-sos-soft p-5">
+        <h2 className="font-display text-lg font-semibold text-sos">Silent SOS</h2>
+        <p className="text-sm leading-6 text-ink">
+          For situations when you cannot speak or write. Opens the emergency flow
+          immediately. GPS loads separately. Submission requires confirmation.
+        </p>
+        <Button
+          type="button"
+          variant="sos"
+          className="min-h-14 w-full text-base"
+          onClick={() => router.push("/emergency")}
         >
-          <h2 className="text-lg font-semibold text-navy">Demonstration profile</h2>
-          <dl className="mt-3 grid gap-3 text-sm text-ink sm:grid-cols-2">
-            <div>
-              <dt className="font-semibold text-navy">Display name</dt>
-              <dd>{profileState.data.profile.display_name}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-navy">Preferred language</dt>
-              <dd>{profileState.data.profile.preferred_language}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-navy">Profile id</dt>
-              <dd>{profileState.data.profile.id}</dd>
-            </div>
-            <div>
-              <dt className="font-semibold text-navy">Created at</dt>
-              <dd>{profileState.data.profile.created_at}</dd>
-            </div>
-          </dl>
-          <p className="mt-3 text-sm text-purple">
-            {profileState.data.is_simulated
-              ? "Simulated demonstration profile. This is not a real survivor record."
-              : "Demonstration profile."}
-          </p>
-        </section>
-      ) : null}
-      <ul className="grid gap-3 text-sm text-navy md:grid-cols-3">
-        <li className="rounded-2xl bg-white px-4 py-3">Voice input is off</li>
-        <li className="rounded-2xl bg-white px-4 py-3">
-          Connection: {online === null ? "Checking" : online ? "Online" : "Offline"}
-        </li>
-        <li className="rounded-2xl bg-white px-4 py-3">Location: not requested</li>
-      </ul>
-      {online === false ? (
-        <p className="rounded-2xl bg-lavender px-4 py-3 text-sm leading-6 text-navy">
-          This browser reports no network. You can continue the on-screen
-          demonstration. Nothing is delivered to anyone else.
+          REQUEST HELP NOW
+        </Button>
+      </section>
+
+      <DerashLiveVoice
+        onModelText={(text) => setReply(text)}
+        onUserTranscript={(text) => setTranscript(text)}
+        onHint={(intent) => applyIntent(intent)}
+      />
+
+      <section className="space-y-3 rounded-3xl border border-sand bg-white p-5">
+        <p className="text-sm font-medium text-forest">Typed fallback</p>
+        <p
+          aria-live="polite"
+          className="rounded-2xl bg-cream px-4 py-3 text-sm leading-6 text-forest"
+        >
+          {reply}
         </p>
-      ) : null}
-      <Link
-        href="/emergency"
-        className="block rounded-3xl border-2 border-navy bg-white p-5 hover:bg-lavender focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
-      >
-        <h2 className="text-lg font-semibold text-navy">Emergency help</h2>
-        <p className="mt-2 text-sm leading-6 text-ink">
-          Opens a simulation overview first. It does not create a demo alert by itself.
+        {transcript ? (
+          <p className="text-xs text-ink/70">Recognized text: {transcript}</p>
+        ) : null}
+        <form
+          className="flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleChatText(draft).then(() => setDraft(""));
+          }}
+        >
+          <label htmlFor="typed-am" className="sr-only">
+            Message
+          </label>
+          <input
+            id="typed-am"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="እርዳኝ / አደጋ ላይ ነኝ፣ እርዳኝ"
+            className="min-h-11 rounded-full border border-forest/20 px-4 text-sm"
+          />
+          <Button type="submit">Send</Button>
+        </form>
+      </section>
+
+      <section className="space-y-3 rounded-3xl border border-sand bg-sand/40 p-5">
+        <h2 className="font-display text-lg font-semibold text-forest">
+          Record and Report
+        </h2>
+        <p className="text-sm leading-6 text-ink">
+          Optional simulated recording attached only after you confirm submission.
         </p>
-      </Link>
-      <div className="grid gap-4 md:grid-cols-3">
-        {ENTRIES.map((entry) => (
+        <Button
+          type="button"
+          className="w-full"
+          onClick={() => router.push("/recording")}
+        >
+          Start Recording
+        </Button>
+      </section>
+
+      <nav aria-label="Quick actions" className="grid grid-cols-2 gap-3">
+        {[
+          { href: "/contacts", label: "Trusted Contacts" },
+          { href: "/location", label: "Location" },
+          { href: "/support", label: "Support Services" },
+          { href: "/emergency", label: "Emergency status" },
+        ].map((item) => (
           <Link
-            key={entry.href}
-            href={entry.href}
-            className="rounded-3xl border border-lavender bg-white p-5 hover:border-purple focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal"
+            key={item.label}
+            href={item.href}
+            className="inline-flex min-h-14 items-center justify-center rounded-2xl border border-sand bg-white px-3 text-center text-sm font-semibold text-forest"
           >
-            <h2 className="text-lg font-semibold text-navy">{entry.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-ink">{entry.detail}</p>
+            {item.label}
           </Link>
         ))}
-      </div>
+      </nav>
     </div>
   );
 }

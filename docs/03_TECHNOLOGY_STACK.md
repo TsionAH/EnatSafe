@@ -28,11 +28,11 @@ Typed command input is mandatory.
 
 Browser speech recognition is a candidate, not an approved dependency. The Web Speech API in Chrome and several other browsers uploads microphone audio to the browser vendor. That conflicts with “do not transmit audio”.
 
-Until the repository owner chooses one option below, do not request the microphone, do not enable the Web Speech API, and do not add a cloud speech SDK:
+**Task 031 owner decision (5 December 2026):** Option 3-style local processing via explicit microphone capture in the browser, then a short-lived multipart upload to the EnatSafe FastAPI `/api/ai/transcribe` endpoint for optional local ASR. Audio is discarded after the request and is never logged or stored. The Web Speech API (browser-vendor upload) remains disabled.
 
-1. Typed input only for the hackathon.
-2. Web Speech API, with a clear disclosure before permission that the browser vendor may receive audio, and with transcripts still kept off the EnatSafe backend and out of logs.
-3. A confirmed on-device recognizer that does not upload audio.
+**Task 034 owner decision:** Optional Gemini Live voice via server-side WebSocket proxy (`/api/ai/live`) using `GEMINI_API_KEY`. Requires explicit user consent that audio is sent to Google Gemini. EnatSafe does not persist audio/transcripts. Typed Amharic fallback remains mandatory. Gemini never executes emergency actions.
+
+Typed Amharic/English fallback remains mandatory when ASR/Live is unavailable.
 
 Do not promise background wake-word listening in a normal browser or PWA.
 

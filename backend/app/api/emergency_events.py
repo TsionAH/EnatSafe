@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from app.repositories.emergency_repository import EmergencyRepository
 from app.schemas.emergency import (
     ApiErrorResponse,
     EmergencyEventCreateRequest,
@@ -9,11 +8,10 @@ from app.schemas.emergency import (
     EmergencyEventResponse,
     EmergencyEventStatusPatchRequest,
 )
-from app.services.emergency_service import DEMO_USER_ID, EmergencyService, EmergencyServiceError
+from app.services.demo_singletons import emergency_service as _service
+from app.services.emergency_service import DEMO_USER_ID, EmergencyServiceError
 
 router = APIRouter(prefix="/api/demo/emergency-events", tags=["demo"])
-
-_service = EmergencyService(EmergencyRepository())
 
 
 @router.post(

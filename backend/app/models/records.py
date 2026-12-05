@@ -12,13 +12,17 @@ class DemoUserRecord:
     created_at: datetime
 
 
-@dataclass(frozen=True)
+@dataclass
 class TrustedContactRecord:
+    """Synthetic trusted-contact label. No phone numbers in this phase."""
+
     id: str
     user_id: str
     display_name: str
     relationship_label: str
     is_demo_record: bool
+    is_active: bool = True
+    emergency_notifications_enabled: bool = True
 
 
 @dataclass(frozen=True)

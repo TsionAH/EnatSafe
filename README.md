@@ -47,7 +47,7 @@ The stack may be adjusted only after documenting the reason in `docs/02_SYSTEM_A
 
 ## Quick start
 
-The current demo includes a Next.js frontend and a FastAPI backend with health, demo profile/contacts/wearable, empty support directory, and emergency-event APIs. Emergency events and integrations are **simulated**. The prototype does not contact emergency services, send SMS/email, place calls, or notify real people.
+The current demo includes a Next.js frontend and a FastAPI backend with health, demo profile/contacts/wearable, empty support directory, emergency-event APIs, demo registration, Amharic Derash Home, `/api/ai/*` adapters, and optional Gemini Live voice (`/api/ai/live`) when `GEMINI_API_KEY` is set server-side. Emergency events and integrations are **simulated**. The prototype does not contact emergency services, send SMS/email, place calls, or notify real people. Typed Amharic chat uses deterministic rules; Live voice requires explicit consent and streams audio to Google Gemini.
 
 ### Environment
 

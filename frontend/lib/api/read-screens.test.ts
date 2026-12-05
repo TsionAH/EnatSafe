@@ -32,9 +32,12 @@ const contactsFixture: DemoContactsResponse = {
       display_name: "Demo contact A",
       relationship_label: "Sister",
       is_demo_record: true,
+      is_active: true,
+      emergency_notifications_enabled: true,
     },
   ],
   is_simulated: true,
+  max_active_contacts: 3,
 };
 
 const supportEmptyFixture: SupportDirectoryResponse = {

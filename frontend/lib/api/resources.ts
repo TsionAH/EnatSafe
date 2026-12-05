@@ -1,5 +1,8 @@
 import { apiRequest } from "./client.ts";
 import type {
+  ContactCreateRequest,
+  ContactMutationResponse,
+  ContactUpdateRequest,
   DemoContactsResponse,
   DemoProfileResponse,
   EmergencyEventCreateRequest,
@@ -22,6 +25,34 @@ export function getProfile(): Promise<DemoProfileResponse> {
 
 export function getContacts(): Promise<DemoContactsResponse> {
   return apiRequest<DemoContactsResponse>("/api/demo/contacts");
+}
+
+export function createContact(
+  body: ContactCreateRequest,
+): Promise<ContactMutationResponse> {
+  return apiRequest<ContactMutationResponse>("/api/demo/contacts", {
+    method: "POST",
+    body,
+  });
+}
+
+export function updateContact(
+  contactId: string,
+  body: ContactUpdateRequest,
+): Promise<ContactMutationResponse> {
+  return apiRequest<ContactMutationResponse>(
+    `/api/demo/contacts/${encodeURIComponent(contactId)}`,
+    {
+      method: "PATCH",
+      body,
+    },
+  );
+}
+
+export function deleteContact(contactId: string): Promise<null> {
+  return apiRequest<null>(`/api/demo/contacts/${encodeURIComponent(contactId)}`, {
+    method: "DELETE",
+  });
 }
 
 export function getWearable(): Promise<WearableDemoResponse> {

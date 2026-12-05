@@ -61,15 +61,20 @@ def test_contacts_return_demo_records_without_communication_details() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["is_simulated"] is True
+    assert body["max_active_contacts"] == 3
     assert len(body["contacts"]) == 2
     for contact in body["contacts"]:
         assert contact["is_demo_record"] is True
+        assert contact["is_active"] is True
+        assert contact["emergency_notifications_enabled"] is True
         assert set(contact) == {
             "id",
             "user_id",
             "display_name",
             "relationship_label",
             "is_demo_record",
+            "is_active",
+            "emergency_notifications_enabled",
         }
     assert_prohibited_keys_absent(body)
 
